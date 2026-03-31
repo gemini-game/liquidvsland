@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dice Trip v4.9.5 - Strategic Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { background-color: #020617; color: #f1f5f9; user-select: none; font-family: 'Pretendard', sans-serif; overflow: hidden; }
+        canvas { background-color: #ffffff; border-radius: 32px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .setup-card { background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(51, 65, 85, 0.5); border-radius: 40px; }
+        .btn-primary { background: #2563eb; color: white; font-weight: 900; border-radius: 20px; transition: all 0.2s; cursor: pointer; }
+        .btn-primary:hover { background: #1d4ed8; transform: scale(1.02); }
+        .btn-exit { background: #ef4444; color: white; font-weight: 800; border-radius: 12px; padding: 8px 16px; font-size: 12px; }
+        .input-portal { background: #f1f5f9; color: #0f172a; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px; width: 100%; text-align: center; font-weight: 900; font-size: 1.25rem; }
+        .info-bar-scaled { transform: scale(0.85); transform-origin: center; margin-top: -10px; }
+        .main-ctrl-optimized { min-width: 380px; padding: 32px; border-radius: 40px; margin-top: -80px; }
+        .log-item { border-left: 4px solid #3b82f6; padding-left: 8px; margin-bottom: 4px; font-size: 11px; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <div id="app" class="w-full max-w-[1400px] p-6"></div>
+
+    <script>
+        const MAP_DATA = [
+            { id: 0, name: "START", type: "system" }, { id: 1, name: "타이베이", price: 5, rent: [0.2, 1, 3, 9], line: 1 }, { id: 2, name: "사막", type: "desert" }, { id: 3, name: "베이징", price: 8, rent: [0.4, 2, 6, 18], line: 1 }, { id: 4, name: "마닐라", price: 8, rent: [0.4, 2, 6, 18], line: 1 }, { id: 5, name: "제주도", price: 20, rent: [30], type: "static" }, { id: 6, name: "싱가포르", price: 10, rent: [0.6, 3, 9, 27], line: 1 }, { id: 7, name: "사막", type: "desert" }, { id: 8, name: "카이로", price: 10, rent: [0.6, 3, 9, 27], line: 1 }, { id: 9, name: "이스탄불", price: 12, rent: [0.8, 4, 10, 30], line: 1 }, { id: 10, name: "코로나격리", type: "quarantine" }, { id: 11, name: "아테네", price: 14, rent: [1, 5, 15, 45], line: 2 }, { id: 12, name: "사막", type: "desert" }, { id: 13, name: "코펜하겐", price: 16, rent: [1.2, 6, 18, 50], line: 2 }, { id: 14, name: "스톡홀름", price: 16, rent: [1.2, 6, 18, 50], line: 2 }, { id: 15, name: "여객기", price: 20, rent: [30], type: "static" }, { id: 16, name: "베른", price: 18, rent: [1.4, 7, 20, 55], line: 2 }, { id: 17, name: "사막", type: "desert" }, { id: 18, name: "베를린", price: 18, rent: [1.4, 7, 20, 55], line: 2 }, { id: 19, name: "오타와", price: 20, rent: [1.6, 8, 22, 60], line: 2 }, { id: 20, name: "사막", type: "desert" }, { id: 21, name: "부에노스", price: 22, rent: [1.8, 9, 25, 70], line: 3 }, { id: 22, name: "사막", type: "desert" }, { id: 23, name: "상파울루", price: 24, rent: [2, 10, 30, 75], line: 3 }, { id: 24, name: "시드니", price: 24, rent: [2, 10, 30, 75], line: 3 }, { id: 25, name: "부산", price: 50, rent: [60], type: "static" }, { id: 26, name: "하와이", price: 26, rent: [2.2, 11, 33, 80], line: 3 }, { id: 27, name: "리스본", price: 26, rent: [2.2, 11, 33, 80], line: 3 }, { id: 28, name: "크루즈", price: 30, rent: [25], type: "static" }, { id: 29, name: "마드리드", price: 28, rent: [2.4, 12, 36, 85], line: 3 }, { id: 30, name: "포탈", type: "portal" }, { id: 31, name: "도쿄", price: 30, rent: [2.6, 13, 39, 90], line: 4 }, { id: 32, name: "코파역", price: 45, rent: [30], type: "static" }, { id: 33, name: "파리", price: 32, rent: [2.8, 15, 45, 100], line: 4 }, { id: 34, name: "로마", price: 32, rent: [2.8, 15, 45, 100], line: 4 }, { id: 35, name: "사막", type: "desert" }, { id: 36, name: "런던", price: 35, rent: [3.5, 17, 50, 110], line: 4 }, { id: 37, name: "뉴욕", price: 35, rent: [3.5, 17, 50, 110], line: 4 }, { id: 38, name: "사막", type: "desert" }, { id: 39, name: "서울", price: 100, rent: [100], type: "static" }
+        ];
+
+        const LINE_COLORS = { 1: "#fbbf24", 2: "#4ade80", 3: "#60a5fa", 4: "#f472b6", static: "#94a3b8" };
+
+        let Config = { totalP: 3, humanP: 1, maxRnd: 1000, mode: 'regular', authKey: '141592', taxCycle: 5, loanRate: 0.015, savingRate: 0.002, liqThreshold: -100 };
+        let state = { screen: 'lang', lang: 'ko', rnd: 1, curIdx: 0, dice: null, land: null, players: [], modal: null, logs: [], running: false, totalCurrency: 0, currentTaxRate: 0.08 };
+        
+        const TXT = { 
+            ko: { back: "뒤로", confirm: "확인", roll: "주사위", cancel: "거절", exit: "게임 종료", totalCur: "총 통화량", taxInfo: "보유세율" }, 
+            en: { back: "Back", confirm: "OK", roll: "ROLL", cancel: "SKIP", exit: "EXIT GAME", totalCur: "Total Currency", taxInfo: "Tax Rate" } 
+        };
+
+        class Dice { constructor() { this.num = [0, 0]; this.dbl = false; } thrw() { this.num = [Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1]; this.dbl = (this.num[0] === this.num[1]); return this.num[0] + this.num[1]; } dblthrw(ask) { this.dbl = false; return ask ? this.thrw() : 0; } }
+        class Player { constructor(id, name, money, isHuman) { this.id = id; this.name = name; this.money = money; this.asset = 0.0; this.pos = 0; this.cor = 0; this.ishuman = isHuman; this.isBankrupt = false; } move(steps) { if (this.isBankrupt) return false; this.pos += steps; if (this.pos >= 40) { this.pos -= 40; this.money += 40; return true; } return false; } updateAsset(land) { let sum = 0; for (let i = 0; i < 40; i++) { if (land.belong[i] === this.id) sum += land.price[i]; } this.asset = sum; } }
+        class Land { constructor() { this.belong = Array(40).fill(-1); this.lev = Array(40).fill(0); this.price = Array(40).fill(0); this.rent = Array(40).fill(0); this.sellable = Array(40).fill(false); } init() { MAP_DATA.forEach((data, i) => { this.price[i] = data.price || 0; this.rent[i] = (data.rent && data.rent[0]) || 0; this.sellable[i] = (this.price[i] > 0); }); } upgrade(tileIdx) { const data = MAP_DATA[tileIdx], line = data.line; let cost = 0; if (line === 1 && this.lev[tileIdx] === 0) { this.lev[tileIdx] = 3; cost = line * 15; } else if (line === 2 && this.lev[tileIdx] === 0) { this.lev[tileIdx] = 2; cost = line * 10; } else { this.lev[tileIdx]++; cost = (this.lev[tileIdx] === 4) ? line * 10 : line * 5; } this.price[tileIdx] += cost; const idx = this.lev[tileIdx] <= 1 ? this.lev[tileIdx] : this.lev[tileIdx] - 1; this.rent[tileIdx] = data.rent[idx] || data.rent[0]; if (this.lev[tileIdx] === 2 && data.rent[1]) this.rent[tileIdx] *= 2; return cost; } reset(tileIdx) { const original = MAP_DATA[tileIdx]; this.belong[tileIdx] = -1; this.lev[tileIdx] = 0; this.price[tileIdx] = original.price || 0; this.rent[tileIdx] = (original.rent && original.rent[0]) || 0; this.sellable[tileIdx] = (this.price[tileIdx] > 0); } }
+
+        const Engine = {
+            init() {
+                const count = Config.totalP; const startMoney = count === 2 ? 300 : (count <= 5 ? 200 : (count <= 8 ? 150 : 120));
+                state.players = Array.from({ length: count }, (_, i) => new Player(i, `P${i+1}`, startMoney, i < Config.humanP));
+                state.dice = new Dice(); state.land = new Land(); state.land.init();
+                state.maxRnd = Config.mode === 'regular' ? 1000 : 20; state.rnd = 1; state.curIdx = 0; state.logs = ["게임 시작."]; state.running = true;
+                this.updateTotalCurrency();
+            },
+            updateTotalCurrency() {
+                state.players.forEach(p => p.updateAsset(state.land));
+                state.totalCurrency = state.players.reduce((acc, pl) => acc + (pl.isBankrupt ? 0 : pl.money + pl.asset), 0);
+            },
+            updateTaxRate() {
+                const activeCount = state.players.filter(p => !p.isBankrupt).length;
+                state.currentTaxRate = Math.min(0.09, (activeCount + 3) / 100);
+            },
+            async checkLiquidation(p) {
+                if (p.isBankrupt) return;
+                if (p.money + p.asset <= Config.liqThreshold) {
+                    this.addLog(`[BANKRUPTCY] ${p.name} 파산.`);
+                    for (let i = 0; i < 40; i++) { if (state.land.belong[i] === p.id) state.land.reset(i); }
+                    p.isBankrupt = true; p.money = -9999; p.asset = 0; p.pos = 10;
+                    render(); await UI.wait(`${p.name} 파산 및 퇴출.`);
+                }
+            },
+            async processAssetSale(p) {
+                if (p.isBankrupt || !p.ishuman) return;
+                let ownedTiles = [];
+                for (let i = 0; i < 40; i++) { if (state.land.belong[i] === p.id) ownedTiles.push(i); }
+                if (ownedTiles.length === 0) return;
+                for (let tileIdx of ownedTiles) {
+                    const choice = await UI.askSale(p, tileIdx);
+                    if (choice === 'all') {
+                        const refund = state.land.price[tileIdx] * 0.8;
+                        p.money += refund; state.land.reset(tileIdx);
+                        this.addLog(`${p.name}: ${MAP_DATA[tileIdx].name} 전체 매각 (+${refund.toFixed(1)})`);
+                    } else if (choice === 'level0') {
+                        const basePrice = MAP_DATA[tileIdx].price || 0;
+                        const diff = state.land.price[tileIdx] - basePrice;
+                        const refund = diff * 0.8;
+                        p.money += refund; state.land.lev[tileIdx] = 0;
+                        state.land.price[tileIdx] = basePrice;
+                        state.land.rent[tileIdx] = MAP_DATA[tileIdx].rent[0] || 0;
+                        this.addLog(`${p.name}: ${MAP_DATA[tileIdx].name} 개발 환불 (+${refund.toFixed(1)})`);
+                    }
+                    render();
+                }
+            },
+            getSmartPortalTarget(p) {
+                let myLands = [], emptyLands = [];
+                for (let i = 0; i < 40; i++) {
+                    if (state.land.belong[i] === p.id) myLands.push(i);
+                    else if (state.land.belong[i] === -1 && state.land.sellable[i]) emptyLands.push(i);
+                }
+                if (myLands.length > 0) return myLands[Math.floor(Math.random() * myLands.length)];
+                if (emptyLands.length > 0) return emptyLands[Math.floor(Math.random() * emptyLands.length)];
+                return Math.floor(Math.random() * 40);
+            },
+            async processTurn(p) {
+                if (p.cor === 3) {
+                    p.cor = 0;
+                    await UI.wait(`${p.name}: 격리 해제.`);
+                }
+                if (p.cor !== 0) {
+                    p.cor++;
+                    await UI.wait(`${p.name}: 격리 상태.`);
+                    return;
+                }
+
+                if (p.ishuman) await UI.rollWait(); else await new Promise(r => setTimeout(r, 600));
+                if (!state.running || p.isBankrupt) return;
+                
+                let sum = state.dice.thrw();
+                this.addLog(`${p.name}: ${sum} 이동.`);
+                if (p.move(sum)) await UI.wait("보너스 40 수령.");
+                render();
+
+                if (state.dice.dbl) {
+                    const ask = p.ishuman ? await UI.ask("더블! 추가 이동?") : true;
+                    if (ask) {
+                        let s2 = state.dice.dblthrw(true);
+                        this.addLog(`${p.name}: 추가 ${s2} 이동.`);
+                        if (p.move(s2)) await UI.wait("보너스 40 수령.");
+                        render();
+                    }
+                }
+
+                let tile = MAP_DATA[p.pos];
+                await UI.wait(`${p.name} -> ${tile.name} 도착.`);
+
+                if (tile.type === "portal") {
+                    const cOwner = state.land.belong[32]; 
+                    p.money -= 20;
+                    if (cOwner !== -1 && !state.players[cOwner].isBankrupt) {
+                        state.players[cOwner].money += 20;
+                    }
+                    this.addLog(`${p.name}: 포탈 입장료 20 지불.`);
+                    const target = p.ishuman ? await UI.inputPos("좌표 입력 (0-39)") : this.getSmartPortalTarget(p);
+                    p.pos = target;
+                    await UI.wait(`포탈 이동 완료: ${target}번지.`);
+                    tile = MAP_DATA[p.pos];
+                }
+
+                if(tile.type=== "quarantine"){
+                        p.cor = 1;
+                        await UI.wait(`${p.name}: 코로나 격리 시설 입소.`);
+                        return;
+                }
+
+                const oIdx = state.land.belong[p.pos];
+                if (oIdx === -1) {
+                    if (state.land.sellable[p.pos]) {
+                        if (p.ishuman ? await UI.ask(`매수? 비용: ${state.land.price[p.pos]}`) : (p.money >= state.land.price[p.pos])) {
+                            p.money -= state.land.price[p.pos];
+                            state.land.belong[p.pos] = p.id;
+                            state.land.sellable[p.pos] = false;
+                            this.addLog(`${p.name}: ${tile.name} 매수.`);
+                        }
+                    }
+                } else if (oIdx === p.id) {
+                    if (state.land.lev[p.pos] < 4 && tile.type !== 'static') {
+                        let lv = state.land.lev[p.pos], cost = 0, l = tile.line;
+                        if (l === 1 && lv === 0) cost = l * 15; else if (l === 2 && lv === 0) cost = l * 10; else cost = (lv+1===4) ? l*10 : l*5;
+                        if (p.ishuman ? await UI.ask(`개발? 비용: ${cost}`) : (p.money >= cost)) {
+                            p.money -= state.land.upgrade(p.pos);
+                            this.addLog(`${p.name}: ${tile.name} Lv.${state.land.lev[p.pos]}.`);
+                        }
+                    }
+                } else {
+                    const r = state.land.rent[p.pos];
+                    p.money -= r;
+                    if (!state.players[oIdx].isBankrupt) state.players[oIdx].money += r;
+                    this.addLog(`${p.name} -> ${state.players[oIdx].name}: ${r}.`);
+                    await UI.wait(`통행료 ${r} 지불.`);
+                }
+                this.updateTotalCurrency();
+            },
+            async runGameLoop() {
+                while (state.running && state.rnd <= state.maxRnd) {
+                    if (state.rnd > 1 && state.rnd % 20 === 0) {
+                        this.addLog(`[ROUND ${state.rnd}] 정기 부동산 매각 단계.`);
+                        for (let p of state.players) { await this.processAssetSale(p); }
+                    }
+                    for (let i = 0; i < state.players.length; i++) {
+                        if (!state.running) return;
+                        const p = state.players[i];
+                        if (p.isBankrupt) continue;
+                        state.curIdx = i; this.updateTotalCurrency();
+                        await this.checkLiquidation(p);
+                        if (p.isBankrupt) continue;
+
+                        if (p.money < 0) { p.money*=1+Config.loanRate;
+                        } else { p.money*=1+Config.savingRate;                        }
+                        
+                        if (state.rnd % Config.taxCycle === 0) {
+                            this.updateTaxRate();
+                            const tax = Math.floor(p.asset * state.currentTaxRate * 10) / 10;
+                            if (tax > 0) { p.money -= tax; this.addLog(`${p.name}: 보유세 ${tax} 납부.`); render(); await UI.wait(`${p.name} 보유세 납부.`); }
+                        }
+                        await this.processTurn(p); render();
+                    }
+                    state.rnd++;
+                }
+            },
+            exitGame() { state.running = false; state.screen = 'lang'; render(); },
+            addLog(msg) { state.logs.unshift(msg); if (state.logs.length > 25) state.logs.pop(); }
+        };
+
+        const UI = {
+            wait(m) { return new Promise(r => { if(!state.running) {r(); return;} state.modal={text:m, type:'info', callback:r}; render(); }); },
+            ask(m) { return new Promise(r => { if(!state.running) {r(false); return;} state.modal={text:m, type:'confirm', callback:r}; render(); }); },
+            rollWait() { return new Promise(r => { if(!state.running) {r(); return;} state.modal={type:'roll', callback:r}; render(); }); },
+            inputPos(m) { return new Promise(r => { if(!state.running) {r(0); return;} state.modal={text:m, type:'input', callback:r}; render(); }); },
+            askSale(p, tileIdx) { return new Promise(r => { if(!state.running) {r('cancel'); return;} state.modal={type:'sale', player: p, tileIdx: tileIdx, callback:r}; render(); }); }
+        };
+
+        function render() {
+            const app = document.getElementById('app');
+            if (state.screen === 'lang') app.innerHTML = renderLang();
+            else if (state.screen === 'auth') app.innerHTML = renderAuth();
+            else if (state.screen === 'setup_p') app.innerHTML = renderSetupP();
+            else if (state.screen === 'setup_m') app.innerHTML = renderSetupM();
+            else { app.innerHTML = renderBoard(); initCanvas(); }
+        }
+
+        function renderLang() { return `<div class="setup-card p-12 max-w-md mx-auto text-center"><h1 class="text-4xl font-black mb-10 text-blue-500">DICE TRIP</h1><div class="grid gap-4"><button onclick="state.lang='ko'; state.screen='auth'; render();" class="btn-primary py-5">한국어</button><button onclick="state.lang='en'; state.screen='auth'; render();" class="btn-primary py-5">ENGLISH</button></div></div>`; }
+        function renderAuth() { return `<div class="setup-card p-12 max-w-md mx-auto text-center"><button onclick="state.screen='lang'; render();" class="text-slate-500 mb-6 font-bold underline block text-sm">← 뒤로</button><h2 class="text-2xl font-black mb-6 text-white uppercase">Admin Auth</h2><input type="password" id="authInput" class="input-portal mb-4" placeholder="Code" autofocus><button onclick="validateAuth();" class="btn-primary w-full py-4 uppercase">Login</button></div>`; }
+        function validateAuth() { if(document.getElementById('authInput').value === Config.authKey) { state.screen = 'setup_p'; render(); } else { alert("Invalid."); } }
+        function renderSetupP() { return `<div class="setup-card p-12 max-w-md mx-auto text-center"><button onclick="state.screen='auth'; render();" class="text-slate-500 mb-6 font-bold underline block text-sm">← 뒤로</button><div class="space-y-8 text-left"><div><label class="block mb-2 font-black text-blue-400 text-[10px] uppercase">총 플레이어: ${Config.totalP}</label><input type="range" min="2" max="10" value="${Config.totalP}" oninput="Config.totalP=Number(this.value); render();" class="w-full h-2 bg-slate-700 rounded-lg appearance-none"></div><div><label class="block mb-2 font-black text-green-400 text-[10px] uppercase">인간 플레이어: ${Config.humanP}</label><input type="range" min="1" max="${Config.totalP}" value="${Config.humanP}" oninput="Config.humanP=Number(this.value); render();" class="w-full h-2 bg-slate-700 rounded-lg appearance-none"></div><button onclick="state.screen='setup_m'; render();" class="btn-primary w-full py-5">CONTINUE</button></div></div>`; }
+        function renderSetupM() { return `<div class="setup-card p-12 max-w-md mx-auto text-center"><button onclick="state.screen='setup_p'; render();" class="text-slate-500 mb-6 font-bold underline block text-sm">← 뒤로</button><div class="grid gap-4"><button onclick="Config.mode='regular'; Engine.init(); state.screen='game'; render(); Engine.runGameLoop();" class="btn-primary py-4 bg-indigo-600">REGULAR (1000R)</button><button onclick="Config.mode='test'; Engine.init(); state.screen='game'; render(); Engine.runGameLoop();" class="btn-primary py-4 bg-orange-600">TEST (20R)</button></div></div>`; }
+
+        function renderBoard() {
+            const p = state.players[state.curIdx];
+            const activePlayers = state.players.filter(pl => !pl.isBankrupt);
+            return `<div class="flex gap-6 h-[850px] items-start relative"><button onclick="Engine.exitGame()" class="btn-exit absolute top-0 right-0 z-50 uppercase">${TXT[state.lang].exit}</button><div class="relative bg-slate-900 p-4 rounded-[40px] border-[10px] border-slate-800 shadow-2xl overflow-hidden"><canvas id="gameCanvas" width="800" height="800"></canvas><div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><div class="pointer-events-auto bg-white shadow-2xl text-center border-4 border-slate-100 main-ctrl-optimized"><div class="text-[10px] font-black text-slate-400 mb-1 uppercase tracking-tighter">${p.isBankrupt ? 'OUT' : p.name + ' TURN'}</div><div class="text-6xl font-black text-slate-900 mb-5 font-mono tracking-tighter">${p.isBankrupt ? '---' : (state.dice?.num[0] ? state.dice.num[0]+'+'+state.dice.num[1] : '?+?')}</div>${renderModalUI(p)}</div><div class="pointer-events-auto bg-slate-950/95 backdrop-blur-2xl px-10 py-5 rounded-[36px] border border-white/20 shadow-2xl flex items-center gap-12 info-bar-scaled"><div class="flex flex-col items-center"><div class="text-blue-400 font-black text-[9px] uppercase mb-0.5">ROUND</div><div class="text-2xl font-mono font-black text-white">${state.rnd}</div></div><div class="w-px h-8 bg-white/10"></div><div class="flex flex-col items-center"><div class="text-indigo-400 font-black text-[9px] uppercase mb-0.5">CURRENCY</div><div class="text-2xl font-mono font-black text-indigo-100">${state.totalCurrency.toFixed(1)}</div></div><div class="w-px h-8 bg-white/10"></div><div class="flex flex-col items-center"><div class="text-rose-400 font-black text-[9px] uppercase mb-0.5">TAX RATE</div><div class="text-2xl font-mono font-black text-rose-100">${(state.currentTaxRate * 100).toFixed(1)}%</div></div></div></div></div><div class="w-96 flex flex-col gap-4 h-[820px]"><div class="bg-slate-900/80 p-6 rounded-[32px] flex-1 overflow-y-auto border border-slate-800 shadow-xl"><h2 class="text-blue-400 font-black mb-4 text-xs uppercase tracking-widest">STATUS</h2><div class="space-y-3">${activePlayers.map((pl) => `<div class="p-4 rounded-2xl transition-all ${pl.id === state.curIdx ? 'bg-blue-600 ring-4 ring-blue-400/30' : 'bg-slate-800'}"><div class="flex justify-between items-center mb-2"><span class="font-black text-sm">${pl.name}</span><span class="text-blue-200 text-[9px] font-bold uppercase">Active</span></div><div class="grid grid-cols-2 gap-2 text-center"><div class="bg-black/20 p-2 rounded-lg"><div class="text-[8px] text-slate-400 font-bold uppercase mb-1">MONEY</div><div class="font-mono font-black text-md text-white">${pl.money.toFixed(1)}</div></div><div class="bg-black/20 p-2 rounded-lg"><div class="text-[8px] text-yellow-500/70 font-bold uppercase mb-1">ASSET</div><div class="font-mono font-black text-md text-yellow-400">${pl.asset.toFixed(1)}</div></div></div></div>`).join('')}</div></div><div class="bg-black/40 p-6 rounded-[32px] h-64 overflow-y-auto border border-slate-800 shadow-inner"><div class="font-mono text-slate-400">${state.logs.map(l => `<div class="log-item">${l}</div>`).join('')}</div></div></div></div>`;
+        }
+
+        function renderModalUI(p) { 
+            if (p.isBankrupt) return `<div class="text-rose-500 font-black text-sm uppercase">Bankrupt</div>`; 
+            if (!state.modal) return `<div class="text-slate-400 font-black text-sm animate-pulse">WAITING...</div>`; 
+            if (state.modal.type === 'roll') return `<button onclick="state.modal.callback();" class="btn-primary w-full py-6 text-2xl uppercase">${TXT[state.lang].roll}</button>`; 
+            if (state.modal.type === 'input') return `<div><div class="text-slate-800 font-bold mb-4 text-lg">${state.modal.text}</div><input type="number" id="portalInput" min="0" max="39" class="input-portal mb-3" value="0"><button onclick="const v=parseInt(document.getElementById('portalInput').value); state.modal.callback(isNaN(v)?0:Math.max(0,Math.min(39,v)));" class="btn-primary w-full py-4 uppercase">MOVE</button></div>`; 
+            if (state.modal.type === 'sale') return `<div><div class="text-slate-800 font-black text-xl mb-1 uppercase">${MAP_DATA[state.modal.tileIdx].name} 매각</div><div class="text-slate-400 text-xs font-bold mb-5 tracking-tight">현 가치: ${state.land.price[state.modal.tileIdx].toFixed(1)}</div><div class="grid gap-2"><button onclick="state.modal.callback('all');" class="bg-rose-500 text-white font-black py-3 rounded-xl hover:bg-rose-600 transition-colors">전체 매각 (80% 반환)</button><button onclick="state.modal.callback('level0');" class="bg-amber-500 text-white font-black py-3 rounded-xl hover:bg-amber-600 transition-colors">Lv.0 회귀 (차액 80% 반환)</button><button onclick="state.modal.callback('cancel');" class="bg-slate-100 text-slate-500 font-black py-3 rounded-xl hover:bg-slate-200 transition-colors">매각 취소</button></div></div>`;
+            return `<div><div class="text-slate-800 font-bold mb-6 text-lg leading-snug">${state.modal.text}</div><div class="flex gap-3"><button onclick="state.modal.callback(true);" class="btn-primary flex-1 py-4">${TXT[state.lang].confirm}</button>${state.modal.type === 'confirm' ? `<button onclick="state.modal.callback(false);" class="bg-slate-200 text-slate-600 font-black flex-1 rounded-2xl">SKIP</button>` : ''}</div></div>`; 
+        }
+
+        function getTileCoords(i) { let x, y; const size = 65; if (i >= 0 && i <= 10) { x = 720 - i * size; y = 720; } else if (i >= 11 && i <= 20) { x = 70; y = 720 - (i - 10) * size; } else if (i >= 21 && i <= 30) { x = 70 + (i - 20) * size; y = 70; } else { x = 720; y = 70 + (i - 30) * size; } return { x, y }; }
+        function initCanvas() { 
+            const canvas = document.getElementById('gameCanvas'); if(!canvas) return; const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,800,800); 
+            MAP_DATA.forEach((t, i) => { 
+                const { x, y } = getTileCoords(i); 
+                ctx.fillStyle = t.type==='desert'?"#b45309":t.type==='quarantine'?"#64748b":t.type==='portal'?"#1e293b":"#ffffff"; ctx.strokeStyle="#e2e8f0"; ctx.fillRect(x,y,65,65); ctx.strokeRect(x,y,65,65); 
+                if(t.line) { ctx.fillStyle = LINE_COLORS[t.line]; ctx.fillRect(x+1, y+1, 63, 12); } 
+                ctx.fillStyle = (t.type==='desert' || t.type==='quarantine' || t.type==='portal') ? "#ffffff" : "#1e293b"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center"; ctx.fillText(t.name, x+32.5, y+38); 
+                const oIdx = state.land.belong[t.id]; if(oIdx !== -1) { 
+                    const count = t.line ? state.land.lev[t.id] + 1 : 1; const rectW = 9, rectH = 5, gap = 2; const totalW = (count * rectW) + ((count - 1) * gap); let startX = x + 32.5 - (totalW / 2); ctx.fillStyle = `hsl(${oIdx * 45}, 70%, 50%)`; 
+                    for(let k=0; k<count; k++) { ctx.fillRect(startX + k * (rectW + gap), y + 50, rectW, rectH); ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.5; ctx.strokeRect(startX + k * (rectW + gap), y + 50, rectW, rectH); } 
+                } 
+            }); 
+            state.players.forEach((p, idx) => { if (p.isBankrupt) return; const { x, y } = getTileCoords(p.pos); const cx = x + 32.5, cy = y + 32.5; ctx.fillStyle=`hsl(${idx*45},80%,50%)`; ctx.beginPath(); ctx.arc(cx + (idx%2?10:-10), cy + (idx<2?-10:10), 16, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=2.5; ctx.stroke(); ctx.fillStyle="#fff"; ctx.font="900 11px sans-serif"; ctx.textAlign="center"; ctx.fillText(p.name, cx + (idx%2?10:-10), cy + (idx<2?-10:10)+4); }); 
+        }
+
+        window.onload = () => {
+            render();
+            window.addEventListener('keydown', (e) => {
+                if (!state.modal || state.modal.type === 'input') return;
+                const isActionKey = ['Enter', 'Space', 'Control', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || ['Enter', ' ', 'Control', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) || e.ctrlKey;
+                if (isActionKey) {
+                    e.preventDefault();
+                    const m = state.modal;
+                    if (m.type === 'roll' || m.type === 'info') {
+                        m.callback();
+                    } 
+                    else if (m.type === 'confirm') {
+                        m.callback(true);
+                    }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
