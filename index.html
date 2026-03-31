@@ -68,6 +68,13 @@
             },
             async processAssetSale(p) {
                 if (p.isBankrupt || !p.ishuman) return;
+                
+                // 매각 단계 일괄 스킵 여부 확인
+                const skipAll = !(await UI.ask(`${p.name}: 부동산 매각 단계를 진행하시겠습니까?`));
+                if (skipAll) {
+                    this.addLog(`${p.name}: 매각 단계 건너뜀.`);
+                    return;
+                }
                 let ownedTiles = [];
                 for (let i = 0; i < 40; i++) { if (state.land.belong[i] === p.id) ownedTiles.push(i); }
                 if (ownedTiles.length === 0) return;
@@ -179,8 +186,9 @@
                 this.updateTotalCurrency();
             },
             async runGameLoop() {
+
                 while (state.running && state.rnd <= state.maxRnd) {
-                    if (state.rnd > 1 && state.rnd % 20 === 0) {
+                    if (state.rnd > 1 && state.rnd % 30 === 0) {
                         this.addLog(`[ROUND ${state.rnd}] 정기 부동산 매각 단계.`);
                         for (let p of state.players) { await this.processAssetSale(p); }
                     }
@@ -283,3 +291,4 @@
     </script>
 </body>
 </html>
+
