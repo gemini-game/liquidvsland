@@ -68,7 +68,7 @@
             },
             async processAssetSale(p) {
                 if (p.isBankrupt || !p.ishuman) return;
-                
+                //this is backup
                 // 매각 단계 일괄 스킵 여부 확인
                 const skipAll = !(await UI.ask(`${p.name}: 부동산 매각 단계를 진행하시겠습니까?`));
                 if (skipAll) {
@@ -291,4 +291,3 @@
     </script>
 </body>
 </html>
-
